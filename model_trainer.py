@@ -1,6 +1,6 @@
 import pandas as pd
-from statsmodels.tsa.statespace.sarimax import SARIMAX
-from utils import create_advanced_features
+import lightgbm as lgb
+from utils import create_features
 import pickle
 
 # Reading file
@@ -30,18 +30,13 @@ test_cutoff = df.index.max() - pd.Timedelta(days=365)
 train = df[df.index <= test_cutoff].copy()
 y_train = train['PJMW_MW']
 
-# Taking small portion
-y_train_small=y_train.iloc[-2160:]
-
 # Build the advanced matrices
-X_train_exog_adv = create_advanced_features(y_train_small.index)
+X_tr= create_features(y_train.index)
 
 # Fit the model using both the raw target data and the training features
-sarimax_with_features = SARIMAX(y_train_small,
-                                exog=X_train_exog_adv,
-                                order=(1, 1, 1),
-                                seasonal_order=(1, 1, 1, 24)).fit()
+lgbm_model = lgb.LGBMRegressor(n_estimators=300, learning_rate=0.05, num_leaves=31, verbose=-1,random_state=42)
+lgbm_model.fit(X_tr, y_train)
 
 # Saving model
 with open('model/model.pkl', 'wb') as file:
-    pickle.dump(sarimax_with_features, file)
+    pickle.dump(lgbm_model, file)
