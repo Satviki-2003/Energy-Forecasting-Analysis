@@ -1,6 +1,6 @@
 import streamlit as st
 import pandas as pd
-from utils import create_advanced_features
+from utils import create_features
 import pickle
 
 
@@ -12,7 +12,7 @@ def load_model():
         return model
 
 st.title("⚡ PJMW Regional Grid: Predictive Load Forecasting Dashboard")
-st.info("**System Overview:** Interactive SARIMAX dashboard forecasting true out-of-sample energy demand for the PJM Western Region (PJMW) grid. The pipeline automatically engineers holiday and weekend features to capture complex consumption cycles.")
+st.info("**System Overview:** Interactive Light GBM dashboard forecasting true out-of-sample energy demand for the PJM Western Region (PJMW) grid. The pipeline automatically engineers holiday and weekend features to capture complex consumption cycles.")
 
 with st.sidebar:
     horizon_days=st.slider("Predict for next days:",1,30)
@@ -29,14 +29,15 @@ total_hrs=24*horizon_days
 # Future index
 future_index=pd.date_range(new_start_timestamp,periods=total_hrs,freq='h')
 
-# Creating features
-features_df=create_advanced_features(future_index)
-
 # Loading model
-sarimax_model=load_model()
+lgbm_model=load_model()
+
+# Creating features
+features_df=create_features(future_index)
+features_df = features_df.reindex(columns=lgbm_model.feature_name_, fill_value=0)
 
 # predicting
-predictions=sarimax_model.forecast(steps=len(future_index),exog=features_df)
+predictions = pd.Series(lgbm_model.predict(features_df), index=future_index)
 
 # KPI cards
 st.write("### 📊 Summary")
@@ -78,7 +79,8 @@ with col3:
         
 # Interactive prediction graph
 st.write("### 📈 Predicted Load Profile Timeline")
-predictions_df=pd.DataFrame(predictions).rename(columns={'predicted_mean':'Predicted Load (MW)'})
+predictions_df = pd.DataFrame({'Predicted Load (MW)': predictions})
+
 # Render the high-contrast line chart
 st.line_chart(predictions_df, y="Predicted Load (MW)", width='stretch')
 
