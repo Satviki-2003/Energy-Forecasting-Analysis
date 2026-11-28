@@ -4,7 +4,7 @@ from utils import create_features
 import pickle
 
 # Reading file
-df=pd.read_excel('dataset/PJMW_MW_Hourly.xlsx',parse_dates=['Datetime'])
+df=pd.read_csv('dataset/PJMW_MW_Hourly.csv',parse_dates=['Datetime'])
 
 # sorting data according to timestamps to preserve chronology
 df.sort_values(by='Datetime',inplace=True)
